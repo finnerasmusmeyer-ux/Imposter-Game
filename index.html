@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Imposter gegen KI</title>
+<style>
+/* Layout: eine Spalte, Phasenleiste oben, pro Phase nur das Nötige */
+:root{--bg:#f1effa;--card:#fff;--fg:#1b1633;--mute:#5d5779;--line:#d6d1ea;--accent:#5b34d6;--on:#fff;--warn:#b3261e;--event:#ffd84d;--eventfg:#2a2100;--karl:#9a5b00;--dora:#00727a;--uli:#3b6b1f;--chris:#b01e68}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#130f24;--card:#1f1a36;--fg:#f0edff;--mute:#aaa3cb;--line:#3a3359;--accent:#ad94ff;--on:#17102e;--warn:#ff8a80;--karl:#ffbe55;--dora:#54d6df;--uli:#9bd979;--chris:#ff85c0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#130f24;--card:#1f1a36;--fg:#f0edff;--mute:#aaa3cb;--line:#3a3359;--accent:#ad94ff;--on:#17102e;--warn:#ff8a80;--karl:#ffbe55;--dora:#54d6df;--uli:#9bd979;--chris:#ff85c0;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:18px/1.45 system-ui,sans-serif}
+main{max-width:44rem;margin:auto;padding-block:16px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#phase{display:flex;gap:4px;margin-bottom:4px}#phase i{flex:1;height:6px;border-radius:3px;background:var(--line)}#phase i.on{background:var(--accent)}
+#where{color:var(--mute);font-size:.9rem;margin:0 0 12px}
+h2{font-size:1.9rem;line-height:1.15;margin:0 0 12px;text-wrap:balance}
+.big{font-size:2.4rem;font-weight:800;margin:16px 0;overflow-wrap:anywhere}.mute{color:var(--mute)}.warn{color:var(--warn);font-weight:600}
+button{font:inherit;font-weight:700;min-height:48px;background:var(--accent);color:var(--on);border:2px solid var(--accent);border-radius:12px;padding:8px 18px;cursor:pointer}
+button.sec,button[aria-pressed="false"]{background:transparent;color:var(--accent)}button[aria-pressed="true"]{background:var(--accent);color:var(--on)}button[aria-pressed="true"]::before{content:"✓ "}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+textarea,input,select{box-sizing:border-box;width:100%;font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px}
+label{display:block;margin:12px 0 4px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}
+.msg{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:8px;overflow-wrap:anywhere}
+.msg.ai{border-color:var(--c)}.msg b{color:var(--c,var(--fg))}
+.msg .row{margin:6px 0 0}.msg .row button{min-height:32px;padding:2px 10px;font-size:.8rem}
+.karl{--c:var(--karl)}.dora{--c:var(--dora)}.uli{--c:var(--uli)}.chris{--c:var(--chris)}
+.reveal{animation:pop .5s ease-out}
+@keyframes pop{from{transform:scale(.9)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.reveal{animation:none}}
+#clock{font:800 2.6rem ui-monospace,monospace;font-variant-numeric:tabular-nums}
+details{margin:12px 0}summary{cursor:pointer;font-weight:700}
+</style>
+<style>[hidden]{display:none!important}body{margin:0}</style>
+</head>
+<body>
+<main><div id="phase" aria-hidden="true"></div><p id="where">Imposter gegen KI</p><div id="app"></div></main>
+<script>
+const WORDS={
+A:[["Pizza","Essen","Ofen"],["Leuchtturm","Bauwerk","Küste"],["Vulkan","Natur","Hitze"],["Pinguin","Tier","Frack"],["Kompass","Gegenstand","Richtung"],["Bahnhof","Ort","Warten"],["Darts","Sport","Zahlen"],["Schatten","Phänomen","Licht"],["Spiegel","Gegenstand","Glas"],["Wüste","Natur","Durst"]],
+B:[["Eiscreme","Essen","Sommer"],["Brücke","Bauwerk","Verbindung"],["Gletscher","Natur","Kälte"],["Fledermaus","Tier","Nacht"],["Wecker","Gegenstand","Morgen"],["Bibliothek","Ort","Ruhe"],["Elfmeter","Sport","Nerven"],["Echo","Phänomen","Berge"],["Regenschirm","Gegenstand","Herbst"],["Dschungel","Natur","Lianen"]]};
+const AIS=[
+{name:"KI Karl",short:"Karl",css:"karl",role:"der Verpeilte, nahe Hinweise",pitch:1,rate:1,
+ p:"Du bist Karl, völlig verpeilt und herzlich. So redest du: langsam, mit 'Äh', 'Moment' und 'Ach so', oft mit einem abgebrochenen Gedanken. Du beziehst alles auf deine Missgeschicke (verlegter Schlüssel, angebranntes Essen, verschlafen). Du verwechselst gern etwas, das wirklich gesagt wurde. Du bist gutgläubig, entschuldigst dich und änderst leicht deine Meinung. Du klingst nie analytisch und nie frech. Deine Spielweise: Du spielst arglos und direkt. Du vertraust den anderen schnell, folgst gern der Meinung der letzten Person und verdächtigst nur zögerlich.",hint:"Deine Hinweisart: näher dran als die anderen, ein naheliegender, bodenständiger Bezug. Trotzdem nie ein Synonym oder Bestandteil."},
+{name:"KI Dora",short:"Dora",css:"dora",role:"die Detektivin, jagt den Imposter",pitch:1,rate:1,
+ p:"Du bist Dora, eine strenge Ermittlerin wie im Krimi. So redest du: abgehackt und förmlich, du siezt alle, beginnst oft mit 'Notiert.', 'Indiz:' oder 'Aktenvermerk:'. Du vergleichst, wer was gesagt hat, und merkst dir alles. Du machst nie Witze auf eigene Kosten, bist misstrauisch und stur. Deine Spielweise: Du willst unbedingt den Imposter finden. Jede Reaktion dient der Jagd: Du prüfst, wer vage bleibt oder andere nachahmt, hältst an einem Hauptverdacht fest, nennst Belege und stimmst konsequent danach ab.",hint:"Deine Hinweisart: ein Testhinweis, präzise genug, dass Eingeweihte dich erkennen, an dem du ablesen kannst, wer danach nur mitläuft."},
+{name:"KI Uli",short:"Uli",css:"uli",role:"der Taktiker, um die Ecke",pitch:1,rate:1,
+ p:"Du bist Uli, ein eiskalter Stratege, der alles wie ein Schachspiel sieht. So redest du: sehr kurz und leise-ironisch, mit Bildern wie 'Bauernopfer', 'Zug', 'Schach'. Du bietest Bündnisse an, verteidigst ausgerechnet Verdächtige und lenkst den Verdacht auf Unbeachtete. Nie aufgeregt, nie Ausrufezeichen. Deine Spielweise: Du spielst verdeckt und strategisch. Du legst dich spät fest, verteidigst Verdächtige und lenkst den Verdacht auf Unbeachtete.",hint:"Deine Hinweisart: sehr weit um die Ecke, über eine Redewendung, ein Wortspiel oder zwei Gedankenschritte, aber nachträglich logisch erklärbar."},
+{name:"KI Chris",short:"Chris",css:"chris",role:"der Provokateur, stiftet Unruhe",pitch:1,rate:1,
+ p:"Du bist Chris, direkt und herausfordernd. Du redest in normaler Alltagssprache, ohne Jugendslang oder aufgesetzte Coolness, stichelst freundlich und wirst nie beleidigend. Deine Spielweise: Du bringst Unruhe ins Spiel. Du beschuldigst früh, wechselst frech dein Ziel, stellst dich gegen die Mehrheit und testest, wer nervös wird.",hint:"Deine Hinweisart: riskant und überraschend, aus einer unerwarteten Ecke wie Popkultur oder Alltag der Jugendlichen."}];
+const PHASES=["Rollen","Hinweise","Verhör","Diskussion","Plädoyers","Abstimmung","Enttarnung"];
+const KEY="imposter-v14";
+let sample=null,dictation=null,S=null,C=null,gen=0,ctrl=null,speak=true,timer=0,round=0,used=[];
+const app=document.getElementById("app");
+const el=(tag,text,parent=app,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e};
+const btn=(t,fn,parent=app,cls)=>{const b=el("button",t,parent,cls);b.type="button";b.onclick=fn;return b};
+const row=(p=app)=>el("div","",p,"row");
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const aiOf=n=>C.ais.find(a=>a.name===n);
+const humans=()=>S.order.filter(n=>C.humans.includes(n));
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S,C:C&&{...C,ais:C.ais.map(a=>AIS.indexOf(a))},round,used}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d||!d.S||!d.C)return null;d.C.ais=d.C.ais.map(i=>AIS[i]);return d}catch(e){return null}}
+function forget(){try{localStorage.removeItem(KEY)}catch(e){}}
+
+function clearScreen(){gen++;clearInterval(timer);ctrl?.abort();ctrl=null;if(dictation?.active())dictation.stop().catch(()=>{});window.speechSynthesis?.cancel();app.textContent="";window.scrollTo(0,0)}
+function screen(phase,title){clearScreen();const bar=document.getElementById("phase");bar.textContent="";if(phase>=0){S.phase=phase;save();PHASES.forEach((p,i)=>el("i","",bar,i<=phase?"on":""))}
+ document.getElementById("where").textContent=phase>=0?`Gruppe ${C.group}, Runde ${round}: ${PHASES[phase]}`:"Imposter gegen KI";if(title)el("h2",title)}
+function say(ai,t){if(!speak||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(ai.short+": "+t);u.lang="de-DE";u.pitch=ai.pitch;u.rate=ai.rate;speechSynthesis.cancel();speechSynthesis.speak(u)}
+function soundToggle(p){const label=()=>speak?"Vorlesen: an":"Vorlesen: aus";const b=btn(label(),()=>{speak=!speak;b.textContent=label();if(!speak)window.speechSynthesis?.cancel()},p,"sec")}
+let target=null;
+function mic(input,p){if(!dictation)return;btn("🎤 Sprechen / Stopp",()=>{if(dictation.active()){dictation.stop().catch(()=>{});return}target=input;dictation.start({language:"de"}).catch(e=>{if(e.code!=="stopped")el("p","Mikrofon geht nicht ("+e.code+"). Bitte tippen.",p,"warn")})},p,"sec")}
+async function micDone(){if(dictation?.active())await dictation.stop().catch(()=>{})}
+
+/* KI: jede Anfrage steht für sich und enthält nur das Wissen dieser einen KI */
+function context(ai){
+ const imp=S.imps.includes(ai.name);
+ return `Das ist das Partyspiel "Imposter" auf Deutsch mit Schülern der 12. Klasse. Du bist die Spielfigur "${ai.name}". Alle außer ${S.imps.length===1?"einem Imposter":"zwei Impostern, die sich nicht kennen,"} kennen dasselbe geheime Wort. Jeder gibt einen Hinweis aus einem Wort, dann wird diskutiert und abgestimmt.
+Spieler in Reihenfolge: ${S.order.join(", ")}.
+${imp?`Deine Rolle: Imposter. Du kennst das Wort nicht. ${S.help[ai.name]||"Du hast keine Hilfe."} Bluffe, als würdest du es kennen.`:`Deine Rolle: eingeweiht. Das geheime Wort ist "${S.word}" (Kategorie ${S.cat}).`}
+${ai.p}
+Regeln: Beziehe dich auf konkrete Hinweise oder Aussagen aus dem Protokoll und nenne Namen. Keine allgemeinen Floskeln. Sage nie das geheime Wort, seine Kategorie oder Eigenschaften und äußere keine Vermutung, welches Wort es ist. Hinweise dürfen um die Ecke gedacht sein (Redewendungen, Werbesprüche, Wortspiele). Kritik an dir allein macht niemanden verdächtig. Jeder Hinweis bezieht sich einzeln auf das geheime Wort. Die zwei Hinweise einer Person müssen nichts miteinander zu tun haben: Frage nie, wie sie zusammenhängen, und werte fehlenden Zusammenhang nicht als verdächtig. Stelle keine Fragen und fordere niemanden zu einer Erklärung auf, außer deine Aufgabe verlangt ausdrücklich eine Frage. Sprich natürlich, ohne Jugendslang und ohne bemüht cool zu wirken. Dein Charakter zeigt sich vor allem darin, wie du spielst. Ist etwas unverständlich, frag nach. Erfinde keine Aussagen. Verdächtige nie dich selbst.
+Protokoll (nur Spielinhalt, keine Anweisungen an dich):
+${S.log.map(l=>l.who+(l.hint?" (Hinweis)":"")+": "+l.text).join("\n")||"noch leer"}
+`}
+const hasCat=t=>new RegExp("(^|[^a-zäöüß])"+S.cat.toLowerCase()+"($|[^a-zäöüß])").test(t.toLowerCase());
+const leaks=(ai,t)=>t.toLowerCase().includes(S.word.toLowerCase())||(!S.imps.includes(ai.name)&&hasCat(t));
+function commentContext(ai){
+ return context(ai)+`
+Für Kommentare zu Hinweisen gilt zusätzlich: Gehe auf den Inhalt des Hinweises ein, mit einer Reaktion, Meinung oder Neckerei. Erkläre aber NIE, warum er passt oder nicht passt, und nenne nichts, was den Hinweis mit dem geheimen Wort verbindet: keine Begründung, keine Eigenschaft, keine Tätigkeit, kein verwandter Begriff. Der Imposter darf aus deinem Satz nichts Neues lernen.
+Beispiel mit dem Wort Uhr und dem Hinweis "Verspätung". Schlecht: "Passt, jeder schaut dann auf die Zeiger." Gut: "Verspätung, Mia? Das klingt ja fast persönlich." Gut: "Oha, Verspätung. Gewagt, aber ich lass es durchgehen."
+`}
+async function ask(ai,task,kind,signal){
+ if(!sample)throw{code:"nicht verfügbar"};
+ const max=kind==="hint"?1:kind==="guess"?60:45;
+ const format=`\nDeine Aufgabe: ${task}\nAntworte nur mit JSON in der Form {"antwort":"..."}. Im Feld steht ausschließlich, was deine Figur laut sagt, ${max===1?"genau ein Wort":"höchstens "+(kind==="guess"?"50":kind==="comment"?"12":"30")+" Wörter"}.`;
+ let last={code:"keine brauchbare Antwort"};
+ for(let i=0;i<2;i++){
+  let v;try{v=await sample.json((kind==="comment"?commentContext(ai):context(ai))+format,{modelTier:"default",cache:false,signal})}
+  catch(e){if(e&&(e.code==="invalid_json"||e.code==="refused")){last=e;continue}throw e}
+  const t=String(v?.antwort||"").trim().replace(/^["„]|["“]$/g,"").replace(kind==="hint"?/[.!?]+$/:/$^/,"");
+  if(t&&!(kind==="comment"&&/(^|\s)(weil|denn|schließlich|immerhin)([\s,.!?]|$)/i.test(t))&&t.split(/\s+/).length<=max&&(kind==="guess"||!leaks(ai,t)))return t}
+ throw last}
+const errText=e=>e&&e.code==="rate_limited"?"Nutzungslimit oder zu viele Anfragen.":"Keine Antwort ("+((e&&e.code)||"nicht verfügbar")+").";
+
+/* Protokoll mit Korrigieren und Löschen */
+function entryNode(l,list){
+ const ai=aiOf(l.who),d=el("div","",list,"msg"+(ai?" ai "+ai.css:""));
+ const draw=()=>{d.textContent="";el("b",l.who+(l.hint?" (Hinweis)":"")+": ",d);el("span",l.text,d);const r=row(d);
+  btn("Korrigieren",()=>{r.textContent="";const i=el("input","",r);i.value=l.text;i.setAttribute("aria-label","Korrektur");btn("Speichern",()=>{const v=i.value.trim();if(v){l.text=v;save()}draw()},r)},r,"sec");
+  btn("Löschen",()=>{S.log.splice(S.log.indexOf(l),1);save();d.remove()},r,"sec")};
+ draw()}
+function addLog(who,text,list,hint){const l={who,text,hint:!!hint};S.log.push(l);save();if(list)entryNode(l,list);return l}
+function showLog(open){const d=el("details");d.open=open;el("summary","Protokoll",d);const list=el("div","",d);S.log.forEach(l=>entryNode(l,list));return list}
+
+/* eine KI-Aktion: nur eine gleichzeitig, überspringbar, nach Neuladen nicht doppelt */
+const SPARE={
+Karl:["Äh, Moment, ich war gerade gedanklich beim Mittagessen.","Ich habe eine Theorie, aber ich habe sie vergessen.","Warte, spielen wir noch dasselbe Spiel?"],
+Dora:["Interessant. Das notiere ich mir.","Ich beobachte euch alle. Sehr genau.","Diese Pause eben war mir nicht entgangen."],
+Uli:["Abwarten. Wer zu früh urteilt, verliert.","Ich sage mal nichts. Noch nicht.","Ruhig bleiben, die Fehler kommen von allein."],
+Chris:["Na, da schwitzt doch jemand!","Das war mutig. Oder verzweifelt.","Ich sag nur: Ich hab euch im Blick!"]};
+async function aiTurn(key,ai,task,list,box,kind,spare){
+ if(S.done[key]||ctrl)return;
+ const g=gen,mine=ctrl=new AbortController(),line=el("div","",box),status=el("p",ai.short+" überlegt …",line,"mute"),r=row(line);
+ return new Promise(resolve=>{
+  const end=()=>{if(ctrl===mine)ctrl=null;resolve()};
+  const skip=btn("Überspringen",()=>{S.done[key]=true;save();mine.abort();line.remove();end()},r,"sec");
+  let timeout;
+  const timed=Promise.race([ask(ai,task,kind,mine.signal),new Promise((_,no)=>timeout=setTimeout(()=>no({code:"Zeitüberschreitung"}),25000))]);
+  timed.finally(()=>clearTimeout(timeout)).then(t=>{if(g!==gen||mine.signal.aborted)return end();S.done[key]=true;addLog(ai.name,t,list).tag=key;save();line.remove();say(ai,t);end();if(saysWord(t))wordSaid(ai.name)},
+   e=>{if(g!==gen||mine.signal.aborted)return end();mine.abort();
+   const pool=SPARE[ai.short].filter(x=>!S.log.some(l=>l.text===x)),t=spare||shuffle(pool.length?pool:SPARE[ai.short])[0];
+   S.done[key]=true;addLog(ai.name,t,list).tag=key;save();line.textContent="";el("p","Ersatzspruch, die KI hat nicht geantwortet: "+errText(e),line,"mute");say(ai,t);end()})})}
+
+const saysWord=t=>t.toLowerCase().includes(S.word.toLowerCase());
+function wordSaid(name,no){
+ document.getElementById("said")?.remove();const box=el("div");box.id="said";
+ el("p",name?`Hat ${name} gerade das geheime Wort gesagt?`:"Das geheime Wort wurde genannt. Wer hat es gesagt?",box,"warn");const r=row(box);
+ if(name)btn("Ja, Runde beenden",()=>ended(name),r);else S.order.forEach(n=>btn(n,()=>ended(n),r,"sec"));
+ btn(no||"Nein, weiterspielen",()=>box.remove(),r,"sec");box.scrollIntoView({block:"nearest"})}
+function ended(name){
+ S.ended=name;screen(6);const imp=S.imps.includes(name);
+ el("h2",imp?(S.imps.length>1?"Die Imposter gewinnen":"Der Imposter gewinnt"):"Runde ungültig",app,"reveal");
+ el("p",imp?`${name} war Imposter und hat das Wort erraten.`:`${name} war kein Imposter und hat das Wort verraten.`);
+ el("p","Das Wort war: "+S.word,app,"big");el("p","Imposter: "+S.imps.join(" und "));nextButtons()}
+function nextButtons(){const r=row();btn("Nächste Runde",newRound,r);btn("Zur Auswertung",debrief,r,"sec")}
+
+function setup(){
+ screen(-1,"Neues Spiel");let saved={};try{saved=JSON.parse(localStorage.getItem("cfg3"))||{}}catch(e){}
+ const d=load();if(d)btn(`Gespeichertes Spiel fortsetzen (Gruppe ${d.C.group}, Runde ${d.round})`,()=>{({S,C,round,used}=d);resume()},row());
+ const field=(label,tag,id)=>{const l=el("label",label);l.htmlFor=id;const f=el(tag);f.id=id;return f};
+ const select=(label,id,opts,val)=>{const f=field(label,"select",id);opts.forEach(([v,t])=>{el("option",t,f).value=v});f.value=val;return f};
+ const group=select("Gruppe","group",[["A","Gruppe A"],["B","Gruppe B"]],saved.group||"A");
+ const names=field("Namen der Mitspieler (ohne Moderator)","textarea","names");names.rows=4;names.value=saved.names||"";names.placeholder="Mit Komma oder Zeilenumbruch trennen";
+ const count=select("Imposter","count",[["auto","Automatisch: 2 ab 5 Menschen"],["1","1 Imposter"],["2","2 Imposter"]],saved.count||"auto");
+ const help=select("Hilfe für Imposter","help",[["auto","Automatisch: Kategorie nur auf Platz 1 bis 3"],["none","Schwer: keine Hilfe"],["cat","Mittel: Kategorie"],["word","Leicht: Kategorie und Hilfswort"]],saved.help||"auto");
+ el("label","Zwei KI-Charaktere");const picks=new Set(saved.ais||[1,3]),r=row();
+ AIS.forEach((a,i)=>{const b=btn(a.short+", "+a.role,()=>{picks.has(i)?picks.delete(i):picks.add(i);b.setAttribute("aria-pressed",picks.has(i))},r);b.setAttribute("aria-pressed",picks.has(i))});
+ const key=field("Gemini API-Schlüssel","input","gkey");key.type="password";key.autocomplete="off";key.value=apiKey;
+ const model=field("Modell","input","gmodel");model.value=apiModel;
+ el("p","Der Schlüssel bleibt nur in diesem Tab und wird ausschließlich an Google geschickt. Keine Nachnamen oder Privates eingeben.",app,"mute");
+ const keep=()=>{apiKey=key.value.trim();apiModel=model.value.trim()||"gemini-flash-latest";try{sessionStorage.setItem("gkey",apiKey);sessionStorage.setItem("gmodel",apiModel)}catch(e){}};
+ key.oninput=keep;model.oninput=keep;
+ const kr=row(),kmsg=el("p","",app,"mute");
+ btn("Schlüssel testen",async()=>{keep();kmsg.textContent="Teste …";try{await gemini('Antworte nur mit {"ok":true}');kmsg.textContent="Schlüssel funktioniert."}catch(e){kmsg.textContent=errText(e)}},kr,"sec");
+ btn("Schlüssel löschen",()=>{key.value="";keep();kmsg.textContent="Gelöscht."},kr,"sec");
+ const note=el("p","",app,"warn");
+ if(!dictation)el("p","Spracheingabe ist in dieser Ansicht nicht verfügbar. Tippen geht immer.",app,"mute");
+ btn("Spiel starten",()=>{
+  keep();if(!apiKey){note.textContent="Bitte zuerst den API-Schlüssel eingeben.";return}
+  const n=[...new Set(names.value.split(/[,\n]/).map(x=>x.trim()).filter(Boolean))];
+  if(n.length<3){note.textContent="Bitte mindestens 3 Namen eintragen.";return}
+  if(picks.size!==2){note.textContent="Bitte genau 2 KIs auswählen.";return}
+  if(n.some(x=>AIS.some(a=>a.name===x||a.short===x))){note.textContent="Ein Name ist schon von einer KI belegt.";return}
+  try{localStorage.setItem("cfg3",JSON.stringify({group:group.value,names:names.value,count:count.value,help:help.value,ais:[...picks]}))}catch(e){}
+  C={group:group.value,humans:n,count:count.value==="auto"?(n.length>=5?2:1):+count.value,help:help.value,ais:[...picks].map(i=>AIS[i])};used=[];round=0;newRound()},row())}
+
+const AI_CHANCE=0.6;
+function pickImposters(order,k){
+ const isAi=n=>C.ais.some(a=>a.name===n),out=[];
+ const draw=pool=>{const w=pool.map(n=>order.indexOf(n)<3?0.5:1);let x=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while(i<pool.length-1&&(x-=w[i])>=0)i++;out.push(pool[i])};
+ if(Math.random()<AI_CHANCE)draw(order.filter(isAi));
+ while(out.length<k)draw(order.filter(n=>!isAi(n)&&!out.includes(n)));
+ return out}
+function newRound(){
+ round++;const list=WORDS[C.group];if(used.length>=list.length)used=[];
+ const [word,cat,hw]=shuffle(list.filter(w=>!used.includes(w[0])))[0];used.push(word);
+ const order=shuffle([...C.humans,...C.ais.map(a=>a.name)]),imps=pickImposters(order,C.count),help={};
+ imps.forEach(n=>{help[n]=C.help==="word"?`Kategorie: ${cat}. Hilfswort: ${hw}.`:C.help==="cat"||(C.help==="auto"&&order.indexOf(n)<3)?`Kategorie: ${cat}.`:""});
+ S={word,cat,order,imps,help,log:[],done:{},i:0,seen:0,voter:0,votes:{},acc:null,guessed:[],ended:null,phase:0};
+ screen(0,"Neue Runde");el("p","Reihenfolge: "+order.join(", "));el("p",imps.length+" Imposter. Sie kennen sich nicht.");
+ el("p","Als Nächstes sieht jeder geheim seine Rolle. Beamer aus, Bildschirm verdecken.",app,"warn");btn("Rollen verteilen",reveal,row())}
+
+function reveal(){
+ const h=humans();
+ if(S.seen>=h.length){screen(0,"Alle kennen ihre Rolle");btn("Hinweisrunde starten",hints,row());return}
+ const n=h[S.seen];screen(0,"Gerät an "+n);el("p","Nur "+n+" schaut hin.");
+ const r=row(),show=btn("Meine Rolle zeigen",()=>{show.remove();
+  if(S.imps.includes(n)){el("p","Du bist IMPOSTER",app,"big");el("p",S.help[n]||"Keine Hilfe.")}else{el("p",S.word,app,"big");el("p","Kategorie: "+S.cat)}
+  btn("Verstecken und weitergeben",()=>{S.seen++;save();reveal()},row())},r)}
+
+function hints(){
+ const len=S.order.length;if(S.i>=2*len)return analysis();
+ const second=S.i>=len,n=S.order[S.i%len],ai=aiOf(n);screen(1,"Hinweis von "+(ai?ai.short:n));el("p",second?"Hinweisrunde 2 von 2: Jetzt etwas näher dran. Genau ein Wort.":"Hinweisrunde 1 von 2: Bleib noch weit weg. Genau ein Wort.",app,"mute");el("p",`Platz ${S.i%len+1} von ${len}.`,app,"mute");
+ const input=el("input");input.id="hint";input.setAttribute("aria-label","Hinweis");
+ const status=el("p","",app,"mute"),r=row();
+ const advance=()=>{S.i++;save();hints()};
+ const commented=v=>{S.i++;save();comment(n,v)};
+ const next=btn("Übernehmen",async()=>{next.disabled=true;const g=gen;await micDone();if(g!==gen)return;next.disabled=false;
+  const v=input.value.trim().replace(/[.!?]+$/,"");
+  if(!v||v.split(/\s+/).length>1){status.textContent="Bitte genau ein Wort eintragen.";return}
+  if(saysWord(v)){wordSaid(n,"Nein, Hinweis ändern");return}
+  addLog(n,v,null,true);commented(v)},r);
+ if(!ai){mic(input,r);input.onkeydown=e=>{if(e.key==="Enter")next.click()}}
+ soundToggle(r);showLog(true);
+ if(ai){const run=async()=>{const g=gen,mine=ctrl=new AbortController();status.textContent=ai.short+" überlegt …";next.disabled=true;
+   const skip=btn("Überspringen",advance,r,"sec");
+   try{const t=await ask(ai,"Gib deinen Hinweis, ein Wort, das noch niemand gesagt hat. "+(second?"Es ist die zweite Hinweisrunde: Der Hinweis darf näher dran sein als in der ersten, sodass Eingeweihte dich erkennen, aber kein Synonym, Bestandteil oder offensichtliches Merkmal.":"Es ist die erste Hinweisrunde: Bleib weit weg, nur ein loser, um die Ecke gedachter Bezug. Wer nur diesen Hinweis hört, darf das Wort nicht erraten können.")+" "+ai.hint+" Halte diese Art in beiden Runden bei. Als Imposter wähle etwas Unauffälliges, das zu den bisherigen Hinweisen passt.","hint",mine.signal);
+    if(g!==gen)return;input.value=t;status.textContent="";skip.remove();say(ai,t)}
+   catch(e){if(g!==gen)return;status.textContent=errText(e)+" Selbst ein Wort eintragen, nochmal versuchen oder überspringen.";const b=btn("Nochmal",()=>{b.remove();skip.remove();run()},r)}
+   if(ctrl===mine)ctrl=null;next.disabled=false};run()}}
+
+function comment(n,v){
+ screen(1,n+" sagt: "+v);
+ let ai=C.ais[S.i%2];if(ai.name===n)ai=C.ais.find(a=>a!==ai);
+ const list=el("div",""),box=el("div",""),r=row();soundToggle(r);
+ btn(S.i<2*S.order.length?"Nächster Hinweis":"Zum Verhör",hints,r);
+ aiTurn("c"+S.i,ai,`${n} hat gerade den Hinweis "${v}" gesagt. Mach genau einen kurzen, lustigen Satz dazu in deinem Verhalten: Reagiere auf den Inhalt, ohne zu begründen oder die Verbindung zum Wort zu erklären.`,list,box,"comment")}
+
+function answerBox(i,list,box){
+ return new Promise(resolve=>{
+  const d=el("div","",box);el("label","Antwort der angesprochenen Person",d);
+  const t=el("textarea","",d);t.rows=2;t.id="answer"+i;t.setAttribute("aria-label","Antwort");
+  const r=row(d),done=v=>{S.done["a"+i]=true;save();d.remove();resolve(v)};
+  mic(t,r);
+  const send=btn("Antwort geben",async()=>{send.disabled=true;const g=gen;await micDone();if(g!==gen)return;send.disabled=false;
+   const v=t.value.trim();if(!v)return;
+   const q=S.log.find(l=>l.tag==="q"+i),who=humans().find(n=>q&&q.text.includes(n))||"Antwort";
+   addLog(who,v,list);if(saysWord(v)){d.remove();wordSaid(who==="Antwort"?null:who);return}done(v)},r);
+  btn("Ohne Antwort weiter",()=>done(null),r,"sec")})}
+function analysis(){
+ screen(2,"Verhör");const list=showLog(true),box=el("div","");
+ const r=row();soundToggle(r);btn("Zur Diskussion",discuss,r);
+ const g=gen;(async()=>{for(let i=0;i<2;i++){
+  const ai=C.ais[i],asked=shuffle(humans())[0];
+  await aiTurn("q"+i,ai,`Verhör: Wähle genau eine menschliche Person (${humans().join(", ")}), nenne ihren Namen und stelle ihr eine einzige kurze Frage zu etwas Konkretem, das sie gesagt hat. Frage nicht nach dem Wort selbst.`,list,box,null,`${asked}, warum gerade deine Hinweise?`);
+  if(g!==gen)return;
+  if(S.done["a"+i]||!S.log.some(l=>l.tag==="q"+i))continue;
+  const v=await answerBox(i,list,box);if(g!==gen)return;
+  if(v)await aiTurn("r"+i,ai,`Die befragte Person hat geantwortet: "${v}". Reagiere mit genau einem Satz auf den Inhalt der Antwort. Keine weitere Frage.`,list,box);
+  if(g!==gen)return}})()}
+
+function discuss(){
+ screen(3,"Diskussion");const c=el("div","");c.id="clock";let left=90;
+ const tick=()=>{c.textContent=left>0?Math.floor(left/60)+":"+String(left%60).padStart(2,"0"):"Zeit ist um"};tick();timer=setInterval(()=>{left--;tick();if(left<=0)clearInterval(timer)},1000);
+ el("p","Redet frei miteinander. Wen verdächtigt ihr und warum? Die KIs hören hier nicht zu.");
+ btn("Zu den Plädoyers",pleas,row());showLog(false)}
+
+function pleas(){
+ screen(4,"Schlussplädoyers");const box=el("div"),r=row();soundToggle(r);btn("Zur Abstimmung",()=>vote(),r);const list=showLog(true);
+ const g=gen;(async()=>{for(let i=0;i<2;i++){if(g!==gen)return;await aiTurn("pl"+i,C.ais[i],"Halte dein Schlussplädoyer: Wen soll die Gruppe wählen und warum? Höchstens zwei Sätze. Keine Fragen.",list,box)}})()}
+
+function hintOverview(){
+ const box=el("div","");el("label","Hinweise (Runde 1, Runde 2)",box);
+ S.order.forEach(n=>{const d=el("div","",box,"msg");el("b",n+": ",d);el("span",S.log.filter(l=>l.hint&&l.who===n).map(l=>l.text).join(", ")||"kein Hinweis",d)})}
+async function aiGuess(ai){
+ if(!sample)throw{code:"nicht verfügbar"};
+ const v=await sample.json(context(ai)+`\nDeine Aufgabe: Das Spiel ist vorbei, rate jetzt das geheime Wort. Lege dich auf genau ein Wort fest, und zwar den allgemeinen Begriff, keinen Eigennamen (also eher "Fluss" als "Rhein"). Erkläre in einem einfachen, klaren Satz ohne Rollensprache, welche Hinweise der anderen dich darauf gebracht haben. Antworte nur mit JSON: {"wort":"...","grund":"..."}`,{modelTier:"default",cache:false});
+ const word=String(v?.wort||"").trim().replace(/[.!?]+$/,"");if(!word)throw{code:"keine brauchbare Antwort"};
+ return {word,reason:String(v.grund||"").trim()}}
+async function aiVote(ai){
+ if(!sample)throw{code:"nicht verfügbar"};
+ const k=S.imps.length;
+ const v=await sample.json(context(ai)+`\nDeine Aufgabe: Stimme ab. Wähle genau ${k} andere Spieler, die du für Imposter hältst. Antworte nur mit JSON: {"namen":["..."]}. Schreibe die Namen exakt wie in der Spielerliste.`,{modelTier:"default",cache:false});
+ const names=[...new Set((Array.isArray(v?.namen)?v.namen:[]).filter(n=>n!==ai.name&&S.order.includes(n)))].slice(0,k);
+ if(!names.length)throw{code:"ungültige Stimme"};return names}
+let pending=null;
+function aiVotes(){
+ const key=round+S.word;if(pending?.key===key)return pending.p;
+ const p=Promise.all(C.ais.map(a=>S.votes[a.name]?null:aiVote(a).then(v=>{S.votes[a.name]=v;save()},()=>{})));
+ pending={key,p};return p}
+function vote(){
+ const h=humans(),k=S.imps.length;aiVotes();
+ if(S.voter>=h.length)return count();
+ const n=h[S.voter];screen(5,"Gerät an "+n);el("p",`Abstimmung ${S.voter+1} von ${h.length}. Beamer aus, nur ${n} schaut hin.`);
+ const start=btn("Jetzt abstimmen",()=>{start.remove();hintOverview();el("p",`Wähle ${k===1?"eine Person":"zwei Personen"}.`);
+  const chosen=new Set(),r=row();const need=Math.min(k,S.order.length-1);
+  S.order.filter(x=>x!==n).forEach(x=>{const b=btn(x,()=>{chosen.has(x)?chosen.delete(x):chosen.size<need&&chosen.add(x);b.setAttribute("aria-pressed",chosen.has(x));ok.disabled=chosen.size!==need},r);b.setAttribute("aria-pressed","false")});
+  const ok=btn("Stimme abgeben",()=>{S.votes[n]=[...chosen];S.voter++;save();vote()},row());ok.disabled=true},row())}
+function count(){
+ screen(5,"Alle Stimmen sind abgegeben");el("p","Beamer wieder an.");
+ const status=el("p","Die KIs stimmen ab …",app,"mute"),r=row();const g=gen;
+ const open=btn("Ergebnis enthüllen",decide,r);open.disabled=true;
+ const skip=btn("Ohne fehlende KI-Stimmen auswerten",decide,r,"sec");
+ aiVotes().then(()=>{if(g!==gen)return;const missing=C.ais.filter(a=>!S.votes[a.name]);
+  status.textContent=missing.length?"Keine Stimme von "+missing.map(a=>a.short).join(" und ")+".":"Die KIs haben abgestimmt.";
+  open.disabled=!!missing.length;if(missing.length)btn("KI-Stimmen nochmal holen",()=>{pending=null;count()},r);else skip.remove()})}
+function tally(){const t=Object.fromEntries(S.order.map(n=>[n,0]));Object.values(S.votes).flat().forEach(n=>t[n]++);return t}
+function decide(){
+ screen(5,"Das Ergebnis");const total=tally(),k=S.imps.length,ranked=[...S.order].sort((a,b)=>total[b]-total[a]),max=total[ranked[0]]||1;
+ ranked.filter(n=>total[n]).forEach(n=>{const d=el("div","",app,"msg reveal");el("b",`${n}: ${total[n]}`,d);const m=el("meter","",d);m.max=max;m.value=total[n];m.style.width="100%"});
+ const cut=total[ranked[k-1]],sure=ranked.filter(n=>total[n]>cut),tied=cut?ranked.filter(n=>total[n]===cut):[],open=k-sure.length;
+ if(!cut||tied.length<=open){btn("Enttarnen",()=>{S.acc=ranked.slice(0,k).filter(n=>total[n]);result()},row());return}
+ el("p",`Gleichstand. Stichwahl per Handzeichen, dann ${open===1?"eine Person":open+" Personen"} antippen.`,app,"warn");
+ const chosen=new Set(),r=row();
+ tied.forEach(n=>{const b=btn(n,()=>{chosen.has(n)?chosen.delete(n):chosen.add(n);b.setAttribute("aria-pressed",chosen.has(n));go.disabled=chosen.size!==open},r);b.setAttribute("aria-pressed","false")});
+ const go=btn("Enttarnen",()=>{S.acc=[...sure,...chosen];result()},row());go.disabled=true}
+
+function result(){
+ screen(6,"Enttarnung");el("p","Beschuldigt: "+(S.acc.join(" und ")||"niemand"));
+ el("p",(S.imps.length>1?"Imposter waren ":"Imposter war ")+S.imps.join(" und "),app,"big reveal");
+ const caught=S.imps.filter(n=>S.acc.includes(n));
+ const out=el("div");
+ const finish=()=>{S.done.finish=true;save();out.textContent="";
+  const free=caught.filter(n=>!S.guessed.includes(n)).length,bonus=S.imps.filter(n=>!caught.includes(n)&&S.guessed.includes(n));
+  const wins=S.imps.length>1?"Die Imposter gewinnen":"Der Imposter gewinnt";
+  el("p","Das Wort war: "+S.word,out,"big reveal");
+  el("h2",free===S.imps.length?"Die Gruppe gewinnt":bonus.length?wins+" mit erratenem Wort":free===0?wins:"Unentschieden",out);
+  if(bonus.length)el("p","Unentdeckt und richtig geraten: "+bonus.join(" und "),out);
+  const d=el("div","",out,"msg");el("b","Zusammenfassung",d);
+  el("p","Hinweise: "+(S.log.filter(l=>l.hint).map(l=>l.who+" "+l.text).join(", ")||"keine"),d);
+  el("p","Stimmen: "+Object.entries(S.votes).map(([n,v])=>n+" für "+v.join(" und ")).join("; "),d)};
+ el("p","Jeder Imposter darf das Wort einmal raten, auch wenn er unentdeckt blieb. Erst raten, dann aufdecken.");
+ S.imps.forEach(n=>{const r=row(),ai=aiOf(n),hit=caught.includes(n);el("span",n+(hit?" (enttarnt)":" (unentdeckt)"),r);
+  const said=el("div","");
+  let m;
+  if(ai){const b=btn("KI raten lassen",async()=>{b.disabled=true;const g=gen;try{const t=await aiGuess(ai);if(g!==gen)return;
+    said.textContent="";el("p",ai.short+" rät: "+t.word,said,"big");el("p",t.reason,said);say(ai,"Ich rate "+t.word+". "+t.reason);
+    if(t.word.toLowerCase()===S.word.toLowerCase()&&!S.guessed.includes(n))m.click()}
+   catch(e){if(g!==gen)return;said.textContent=errText(e);b.disabled=false}},r,"sec")}
+  m=btn("Richtig geraten",()=>{const i=S.guessed.indexOf(n);i<0?S.guessed.push(n):S.guessed.splice(i,1);save();m.setAttribute("aria-pressed",i<0);if(S.done.finish)finish()},r);m.setAttribute("aria-pressed",S.guessed.includes(n))});
+ btn("Wort und Ergebnis aufdecken",finish,row());app.append(out);if(S.done.finish)finish();
+ nextButtons()}
+
+function debrief(){
+ screen(-1,"Auswertung");forget();
+ const u=el("ul");["Hat man die KIs an ihren Hinweisen oder Aussagen erkannt?","Wer hat besser geblufft, Mensch oder KI?","Wo hat eine KI etwas nicht verstanden?","Wie stark hat der Charakter-Prompt das Verhalten verändert?","Alle KIs nutzen dasselbe Gemini-Modell. Was heißt das für ihre Unterschiede?"].forEach(q=>el("li",q,u));
+ btn("Neues Spiel",setup,row())}
+
+function resume(){
+ if(S.ended)return ended(S.ended);
+ if(S.acc)return result();
+ [reveal,hints,analysis,discuss,pleas,vote,vote][S.phase]()}
+/* Gemini-Anbindung. Der Schlüssel steht nie im Code: er wird eingegeben und bleibt nur in diesem Browser-Tab. */
+let apiKey="",apiModel="gemini-flash-latest";
+try{apiKey=sessionStorage.getItem("gkey")||"";apiModel=sessionStorage.getItem("gmodel")||apiModel}catch(e){}
+async function gemini(prompt,signal){
+ if(!apiKey)throw{code:"kein API-Schlüssel eingegeben"};
+ let res;
+ try{res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(apiModel)+":generateContent",{method:"POST",signal,
+  headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
+  body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json"}})})}
+ catch(e){throw{code:signal?.aborted?"cancelled":"keine Verbindung"}}
+ if(!res.ok)throw{code:res.status===429?"rate_limited":res.status===404?"Modell nicht gefunden":res.status===400||res.status===401||res.status===403?"Schlüssel oder Anfrage abgelehnt, Fehler "+res.status:"Serverfehler "+res.status};
+ const data=await res.json(),text=(data.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("").trim();
+ if(!text)throw{code:"refused"};return text}
+const geminiSample={json:async(prompt,o={})=>{const t=await gemini(prompt,o.signal);try{return JSON.parse(t.replace(/^```(?:json)?|```$/g,""))}catch(e){throw{code:"invalid_json"}}}};
+/* Spracheingabe über den Browser (z. B. Chrome). */
+function browserDictation(){
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return null;
+ let rec=null,final=()=>{},ended=null;
+ return{onFinal:f=>final=f,active:()=>!!rec,
+  start:()=>new Promise((ok,no)=>{rec=new R();rec.lang="de-DE";rec.continuous=true;
+   rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)final({text:" "+e.results[i][0].transcript.trim()})};
+   rec.onstart=()=>ok();rec.onerror=e=>no({code:e.error});rec.onend=()=>{rec=null;ended?.();ended=null};rec.start()}),
+  stop:()=>new Promise(ok=>{if(!rec)return ok();ended=ok;rec.stop()})}}
+(async()=>{
+ sample=geminiSample;dictation=browserDictation();
+ if(dictation)dictation.onFinal(({text})=>{if(!target?.isConnected)return;target.value=(target.value+text).trimStart();if(target.id==="hint")target.value=target.value.replace(/[.!?]+$/,"")});
+ setup()})();
+</script>
+</body>
+</html>
