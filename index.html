@@ -100,7 +100,7 @@ async function ask(ai,task,kind,signal){
   const t=String(v?.antwort||"").trim().replace(/^["„]|["“]$/g,"").replace(kind==="hint"?/[.!?]+$/:/$^/,"");
   if(t&&!(kind==="comment"&&/(^|\s)(weil|denn|schließlich|immerhin)([\s,.!?]|$)/i.test(t))&&t.split(/\s+/).length<=max&&(kind==="guess"||!leaks(ai,t)))return t}
  throw last}
-const errText=e=>e&&e.code==="rate_limited"?"Nutzungslimit oder zu viele Anfragen.":"Keine Antwort ("+((e&&e.code)||"nicht verfügbar")+").";
+const errText=e=>"Keine Antwort ("+((e&&e.code)||"nicht verfügbar")+").";
 
 /* Protokoll mit Korrigieren und Löschen */
 function entryNode(l,list){
@@ -161,7 +161,7 @@ function setup(){
  const keep=()=>{apiKey=key.value.trim();apiModel=model.value.trim()||"gemini-flash-latest";try{sessionStorage.setItem("gkey",apiKey);sessionStorage.setItem("gmodel",apiModel)}catch(e){}};
  key.oninput=keep;model.oninput=keep;
  const kr=row(),kmsg=el("p","",app,"mute");
- btn("Schlüssel testen",async()=>{keep();kmsg.textContent="Teste …";try{await gemini('Antworte nur mit {"ok":true}');kmsg.textContent="Schlüssel funktioniert."}catch(e){kmsg.textContent=errText(e)}},kr,"sec");
+ btn("Schlüssel testen",async()=>{keep();kmsg.textContent="Teste …";try{await gemini('Antworte nur mit {"ok":true}');kmsg.textContent="Schlüssel funktioniert. Geantwortet hat: "+usedModel}catch(e){kmsg.textContent=errText(e)}},kr,"sec");
  btn("Schlüssel löschen",()=>{key.value="";keep();kmsg.textContent="Gelöscht."},kr,"sec");
  const note=el("p","",app,"warn");
  if(!dictation)el("p","Spracheingabe ist in dieser Ansicht nicht verfügbar. Tippen geht immer.",app,"mute");
@@ -343,16 +343,24 @@ function resume(){
 /* Gemini-Anbindung. Der Schlüssel steht nie im Code: er wird eingegeben und bleibt nur in diesem Browser-Tab. */
 let apiKey="",apiModel="gemini-flash-latest";
 try{apiKey=sessionStorage.getItem("gkey")||"";apiModel=sessionStorage.getItem("gmodel")||apiModel}catch(e){}
+const FALLBACK="gemini-3.1-flash-lite";
+async function callModel(model,prompt,signal){
+ const stop=new AbortController(),t=setTimeout(()=>stop.abort(),11000),cancel=()=>stop.abort();signal?.addEventListener("abort",cancel);
+ try{
+  const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",signal:stop.signal,
+   headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
+   body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json"}})});
+  if(!res.ok){let detail="";try{detail=(await res.json()).error?.message||""}catch(e){}
+   throw{retry:res.status>=500||res.status===429||res.status===404,code:(res.status===429?"Limit erreicht":"Serverfehler")+" "+res.status+(detail?": "+detail.slice(0,160):"")}}
+  const data=await res.json(),text=(data.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("").trim();
+  if(!text)throw{code:"refused"};return text}
+ catch(e){if(typeof e?.code==="string")throw e;if(signal?.aborted)throw{code:"cancelled"};throw{retry:true,code:stop.signal.aborted?"Zeitüberschreitung":"keine Verbindung"}}
+ finally{clearTimeout(t);signal?.removeEventListener("abort",cancel)}}
+let usedModel="";
 async function gemini(prompt,signal){
  if(!apiKey)throw{code:"kein API-Schlüssel eingegeben"};
- let res;
- try{res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(apiModel)+":generateContent",{method:"POST",signal,
-  headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
-  body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json"}})})}
- catch(e){throw{code:signal?.aborted?"cancelled":"keine Verbindung"}}
- if(!res.ok)throw{code:res.status===429?"rate_limited":res.status===404?"Modell nicht gefunden":res.status===400||res.status===401||res.status===403?"Schlüssel oder Anfrage abgelehnt, Fehler "+res.status:"Serverfehler "+res.status};
- const data=await res.json(),text=(data.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("").trim();
- if(!text)throw{code:"refused"};return text}
+ try{const t=await callModel(apiModel,prompt,signal);usedModel=apiModel;return t}
+ catch(e){if(!e.retry||apiModel===FALLBACK||signal?.aborted)throw e;const t=await callModel(FALLBACK,prompt,signal);usedModel=FALLBACK;return t}}
 const geminiSample={json:async(prompt,o={})=>{const t=await gemini(prompt,o.signal);try{return JSON.parse(t.replace(/^```(?:json)?|```$/g,""))}catch(e){throw{code:"invalid_json"}}}};
 /* Spracheingabe über den Browser (z. B. Chrome). */
 function browserDictation(){
