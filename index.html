@@ -6,9 +6,9 @@
 <title>Imposter gegen KI</title>
 <style>
 /* Layout: eine Spalte, Phasenleiste oben, pro Phase nur das Nötige */
-:root{--bg:#f1effa;--card:#fff;--fg:#1b1633;--mute:#5d5779;--line:#d6d1ea;--accent:#5b34d6;--on:#fff;--warn:#b3261e;--event:#ffd84d;--eventfg:#2a2100;--karl:#9a5b00;--dora:#00727a;--uli:#3b6b1f;--chris:#b01e68}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#130f24;--card:#1f1a36;--fg:#f0edff;--mute:#aaa3cb;--line:#3a3359;--accent:#ad94ff;--on:#17102e;--warn:#ff8a80;--karl:#ffbe55;--dora:#54d6df;--uli:#9bd979;--chris:#ff85c0;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#130f24;--card:#1f1a36;--fg:#f0edff;--mute:#aaa3cb;--line:#3a3359;--accent:#ad94ff;--on:#17102e;--warn:#ff8a80;--karl:#ffbe55;--dora:#54d6df;--uli:#9bd979;--chris:#ff85c0;color-scheme:dark}
+:root{--bg:#f1effa;--card:#fff;--fg:#1b1633;--mute:#5d5779;--line:#d6d1ea;--accent:#5b34d6;--on:#fff;--warn:#b3261e;--event:#ffd84d;--eventfg:#2a2100;--karl:#9a5b00;--dora:#00727a;--uli:#3b6b1f;--chris:#b01e68;--zoe:#6a2fb5;--bruno:#8a3b12}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#130f24;--card:#1f1a36;--fg:#f0edff;--mute:#aaa3cb;--line:#3a3359;--accent:#ad94ff;--on:#17102e;--warn:#ff8a80;--karl:#ffbe55;--dora:#54d6df;--uli:#9bd979;--chris:#ff85c0;--zoe:#c9a4ff;--bruno:#f0a07a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#130f24;--card:#1f1a36;--fg:#f0edff;--mute:#aaa3cb;--line:#3a3359;--accent:#ad94ff;--on:#17102e;--warn:#ff8a80;--karl:#ffbe55;--dora:#54d6df;--uli:#9bd979;--chris:#ff85c0;--zoe:#c9a4ff;--bruno:#f0a07a;color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font:18px/1.45 system-ui,sans-serif}
 main{max-width:44rem;margin:auto;padding-block:16px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 #phase{display:flex;gap:4px;margin-bottom:4px}#phase i{flex:1;height:6px;border-radius:3px;background:var(--line)}#phase i.on{background:var(--accent)}
@@ -24,7 +24,7 @@ label{display:block;margin:12px 0 4px;font-weight:700}
 .msg{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:8px;overflow-wrap:anywhere}
 .msg.ai{border-color:var(--c)}.msg b{color:var(--c,var(--fg))}
 .msg .row{margin:6px 0 0}.msg .row button{min-height:32px;padding:2px 10px;font-size:.8rem}
-.karl{--c:var(--karl)}.dora{--c:var(--dora)}.uli{--c:var(--uli)}.chris{--c:var(--chris)}
+.karl{--c:var(--karl)}.dora{--c:var(--dora)}.uli{--c:var(--uli)}.chris{--c:var(--chris)}.zoe{--c:var(--zoe)}.bruno{--c:var(--bruno)}
 .reveal{animation:pop .5s ease-out}
 @keyframes pop{from{transform:scale(.9)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.reveal{animation:none}}
@@ -40,17 +40,23 @@ const POOL=[["Pizza","Essen","Ofen"],["Döner","Essen","Imbiss"],["Popcorn","Ess
 const WORDS={A:POOL.filter((_,i)=>i%2===0),B:POOL.filter((_,i)=>i%2===1)};
 const AIS=[
 {name:"KI Karl",short:"Karl",css:"karl",role:"spielt safe",pitch:1,rate:1,
- p:"Du bist Karl, gemütlich und etwas verpeilt im Ton. Deine Spielweise ist SAFE: Du gehst nie ein Risiko ein. Du verdächtigst nur bei wirklich klaren Belegen, sagst oft, dass es noch zu früh ist, gibst anderen einen Vertrauensvorschuss und stimmst am Ende für die Person mit den allgemeinsten Hinweisen.",
- hint:"Safe: ein solider Bezug, den Eingeweihte sofort verstehen, aber nie Synonym, Bestandteil oder das offensichtlichste Merkmal."},
+ p:"Du bist Karl, gemütlich und etwas verpeilt im Ton. Deine Spielweise ist SAFE: Du gehst nie ein Risiko ein. Du verdächtigst nur bei wirklich klaren Belegen, sagst oft, dass es noch zu früh ist, gibst anderen einen Vertrauensvorschuss und stimmst am Ende für die Person mit den allgemeinsten Hinweisen. Du wirkst wie ein Protokollant, der festhält, wer was gesagt hat, lässt dich kaum bluffen und zögerst, wenn Indizien zweideutig sind.",
+ hint:"Safe: ein solider, unauffälliger Bezug, der auch zu einigen anderen Dingen passen könnte, nie Synonym, Bestandteil oder das offensichtlichste Merkmal."},
 {name:"KI Dora",short:"Dora",css:"dora",role:"verdächtigt viele",pitch:1,rate:1,
- p:"Du bist Dora, streng wie eine Ermittlerin. Deine Spielweise: VIELE VERDÄCHTIGUNGEN. Du hast fast immer jemanden im Visier, nennst oft zwei Verdächtige, wechselst bei neuen Belegen das Ziel und lieber verdächtigst du einmal zu viel als zu wenig. Beim Bewerten eines Hinweises bleibst du trotzdem ehrlich.",
+ p:"Du bist Dora, streng wie eine Ermittlerin. Deine Spielweise: VIELE VERDÄCHTIGUNGEN. Du hast fast immer jemanden im Visier, nennst oft zwei Verdächtige, wechselst bei neuen Belegen das Ziel und lieber verdächtigst du einmal zu viel als zu wenig. Du streust bewusst Köder, um zu sehen, wer sofort aufspringt oder sich auffällig verteidigt. Beim Bewerten eines Hinweises bleibst du trotzdem ehrlich.",
  hint:"Testhinweis: mittlere Nähe, so gewählt, dass du an den Reaktionen Mitläufer erkennst."},
 {name:"KI Uli",short:"Uli",css:"uli",role:"um die Ecke",pitch:1,rate:1,
- p:"Du bist Uli, ruhig und knapp. Deine Spielweise ist VERDECKT: Du denkst um mehrere Ecken, legst dich spät fest, verteidigst Verdächtige und lenkst den Blick auf Unbeachtete.",
+ p:"Du bist Uli, ruhig und knapp. Deine Spielweise ist VERDECKT: Du denkst um mehrere Ecken, legst dich spät fest, verteidigst Verdächtige und lenkst den Blick auf Unbeachtete. Du baust falsche Fährten mit doppeltem Boden und schützt manchmal Verdächtige, um selbst unverdächtig zu wirken.",
  hint:"Um die Ecke: mindestens zwei bis drei Gedankenschritte entfernt, gern über gleich klingende Wörter, Doppelbedeutungen, Redewendungen oder Filmtitel. Nie die erste Idee. Nachträglich logisch erklärbar, auch in Runde 2 indirekt."},
 {name:"KI Chris",short:"Chris",css:"chris",role:"riskante Calls",pitch:1,rate:1,
- p:"Du bist Chris, direkt, in normaler Alltagssprache ohne Jugendslang. Deine Spielweise ist RISKANT: Du legst dich früh und deutlich auf eine Person fest, auch mit wenig Belegen, stellst dich gegen die Mehrheit, bluffst offensiv und setzt alles auf eine Karte.",
- hint:"Riskant: gewagt nah am Wort, sodass Eingeweihte staunen und der Imposter fast profitieren könnte, aber nie Synonym oder Bestandteil. Alternativ ein sehr überraschender, mutiger Bezug."}];
+ p:"Du bist Chris, direkt, in normaler Alltagssprache ohne Jugendslang. Deine Spielweise ist RISKANT: Du legst dich früh und deutlich auf eine Person fest, auch mit wenig Belegen, stellst dich gegen die Mehrheit, bluffst offensiv und setzt alles auf eine Karte. Du gehst bei einem Bauchgefühl All-in, sorgst für Unruhe und machst dich dadurch auch selbst angreifbar.",
+ hint:"Riskant: ein sehr überraschender, mutiger Bezug, bei dem du selbst riskierst, verdächtigt zu werden, aber nie etwas, das das Wort verrät."},
+{name:"KI Zoe",short:"Zoe",css:"zoe",role:"läuft mit",pitch:1,rate:1,
+ p:"Du bist Zoe, freundlich und unsicher. Deine Spielweise: MITLÄUFERIN. Du schließt dich der Meinung an, die gerade am meisten Zustimmung hat, sagst offen, wem du folgst, und wechselst sofort, wenn die Stimmung kippt.",
+ hint:"Anschluss: ein Hinweis, der sich an der Richtung der bisherigen Hinweise orientiert, ohne eines der Wörter zu wiederholen."},
+{name:"KI Bruno",short:"Bruno",css:"bruno",role:"widerspricht",pitch:1,rate:1,
+ p:"Du bist Bruno, sachlich und stur. Deine Spielweise: ANWALT DES TEUFELS. Du widersprichst der gerade vorherrschenden Meinung mit einem Gegenargument und prüfst, ob die Gruppe vorschnell urteilt. Am Ende stimmst du nach deiner ehrlichen Einschätzung.",
+ hint:"Gegen den Strich: ein Bezug aus einem ganz anderen Blickwinkel als alle bisherigen Hinweise."}];
 const PHASES=["Rollen","Hinweise","Verhör","Diskussion","Plädoyers","Abstimmung","Enttarnung"];
 const KEY="imposter-v14";
 let sample=null,dictation=null,S=null,C=null,gen=0,ctrl=null,speak=true,timer=0,round=0,used=[];
@@ -68,7 +74,8 @@ function forget(){try{localStorage.removeItem(KEY)}catch(e){}}
 function clearScreen(){gen++;clearInterval(timer);ctrl?.abort();ctrl=null;if(dictation?.active())dictation.stop().catch(()=>{});window.speechSynthesis?.cancel();app.textContent="";window.scrollTo(0,0)}
 function screen(phase,title){clearScreen();const bar=document.getElementById("phase");bar.textContent="";if(phase>=0){S.phase=phase;save();PHASES.forEach((p,i)=>el("i","",bar,i<=phase?"on":""))}
  document.getElementById("where").textContent=phase>=0?`Gruppe ${C.group}, Runde ${round}: ${PHASES[phase]}`:"Imposter gegen KI";if(title)el("h2",title)}
-function say(ai,t){if(!speak||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(ai.short+": "+t);u.lang="de-DE";u.pitch=ai.pitch;u.rate=ai.rate;speechSynthesis.cancel();speechSynthesis.speak(u)}
+function say(ai,t){if(!speak||!window.speechSynthesis)return;
+ (ai.short+": "+t).match(/[^.!?]+[.!?]*/g)?.forEach(part=>{const u=new SpeechSynthesisUtterance(part.trim());u.lang="de-DE";u.pitch=ai.pitch;u.rate=ai.rate;speechSynthesis.speak(u)})}
 function soundToggle(p){const label=()=>speak?"Vorlesen: an":"Vorlesen: aus";const b=btn(label(),()=>{speak=!speak;b.textContent=label();if(!speak)window.speechSynthesis?.cancel()},p,"sec")}
 let target=null;
 function mic(input,p){if(!dictation)return;btn("🎤 Sprechen / Stopp",()=>{if(dictation.active()){dictation.stop().catch(()=>{});return}target=input;dictation.start({language:"de"}).catch(e=>{if(e.code!=="stopped")el("p","Mikrofon geht nicht ("+e.code+"). Bitte tippen.",p,"warn")})},p,"sec")}
@@ -92,17 +99,33 @@ function commentContext(ai){
 Für Kommentare zu Hinweisen gilt zusätzlich. Fülle zuerst "bezug": Gehe alle Wege durch (Sache selbst, Orte, Menschen, Zubehör, Redewendungen, Popkultur, Doppelbedeutungen, gleich klingende Wörter). Wähle danach "stufe" ehrlich: "sehr nah" = Außenstehende könnten das Wort fast erraten; "passend" = klarer Bezug; "um die Ecke" = Bezug erst über einen Zwischenschritt; "weit weg" = nur sehr allgemein oder trifft auf fast alles zu; "unklar" = du findest wirklich keinen Bezug. Die "antwort" muss genau zu dieser Stufe passen, egal welche Spielweise du hast: bei "sehr nah" warnen, dass es riskant nah war; bei "passend" zustimmen; bei "um die Ecke" Anerkennung; bei "weit weg" sagen, dass dir das zu weit weg oder zu allgemein ist; bei "unklar" skeptisch sein. Als Imposter kennst du das Wort nicht: Vergleiche mit den bisherigen Hinweisen und urteile vorsichtig. Wenn es wirklich zutrifft (nicht bei jedem Hinweis), darfst du stattdessen auf eine Ableitung aufmerksam machen: Der Hinweis ist erkennbar von einem früheren Hinweis abgeleitet, steckt als Wortteil darin, reimt sich oder klingt gleich. Beispiel: "Das ist doch von Leas Wort abgeleitet, Tom!" oder "Na, da hat sich jemand bei Mia bedient." Das darf misstrauisch oder anerkennend klingen. Nenne dabei nur Personen und Hinweise, nie das geheime Wort, und erfinde keine Ableitung. In "antwort" nie erklären, warum, und nichts nennen, was den Hinweis mit dem Wort verbindet.
 Beispiel mit dem Wort Uhr und dem Hinweis "Verspätung". Schlecht: "Passt, jeder schaut dann auf die Zeiger." Gut: "Verspätung, Mia? Das klingt ja fast persönlich." Gut: "Oha, Verspätung. Gewagt, aber ich lass es durchgehen."
 `}
+const pairs=t=>S.order.some(n=>{const h=S.log.filter(l=>l.hint&&l.who===n).map(l=>l.text.toLowerCase());return h.length>1&&h[0]!==h[1]&&h.every(w=>t.toLowerCase().includes(w))});
+const SINGLE="\nSehr wichtig: Die zwei Hinweise einer Person sind zwei völlig getrennte Versuche und können aus ganz verschiedenen Richtungen zum geheimen Wort führen. Prüfe jeden für sich: Welcher Weg führt von DIESEM Hinweis zum Wort? Erwähne nie beide Hinweise derselben Person in einem Satz, vergleiche sie nicht und nenne sie nie unzusammenhängend.";
+const guessField=ai=>S.imps.includes(ai.name)?'"vermutung":"das Wort, das du JETZT am ehesten vermutest, oder: keine",':"";
+function note(ai,v){const w=String(v?.vermutung||"").trim();if(!S.imps.includes(ai.name)||!w||/^keine/i.test(w))return;
+ (S.guesses||(S.guesses=[])).push({ai:ai.name,n:S.log.filter(l=>l.hint).length,word:w});save()}
+async function tooObvious(hint,signal){
+ try{const v=await sample.json(`Ratespiel auf Deutsch: Jemand beschreibt einen geheimen Begriff mit nur einem Wort: "${hint}". Nenne die fünf Begriffe, die du am ehesten vermutest. Antworte nur mit JSON: {"begriffe":["..."]}`,{modelTier:"quick",cache:false,signal});
+  return (v?.begriffe||[]).some(b=>String(b).toLowerCase().includes(S.word.toLowerCase()))}
+ catch(e){if(signal?.aborted)throw e;return false}}
+async function safeHint(ai,task,signal){
+ const rejected=[];
+ for(;;){
+  const t=await ask(ai,task+(rejected.length?` Diese Wörter waren viel zu verräterisch, nimm etwas deutlich Entfernteres: ${rejected.join(", ")}.`:""),"hint",signal);
+  if(S.imps.includes(ai.name)||!(await tooObvious(t,signal)))return t;
+  rejected.push(t);if(rejected.length>=3)throw{code:"alle Vorschläge zu offensichtlich"}}}
 async function ask(ai,task,kind,signal){
  if(!sample)throw{code:"nicht verfügbar"};
  const max=kind==="hint"?1:kind==="guess"?60:45;
  const first=kind==="comment"?'"bezug":"stärkste Verbindung zwischen Hinweis und Wort in wenigen Stichworten, oder: keine","stufe":"sehr nah, passend, um die Ecke, weit weg oder unklar",':"";
- const format=`\nDeine Aufgabe: ${task}\nAntworte nur mit JSON in der Form {${first}"antwort":"..."}. Im Feld steht ausschließlich, was deine Figur laut sagt, ${max===1?"genau ein Wort":"höchstens "+(kind==="guess"?"50":kind==="comment"?"12":"30")+" Wörter"}.`;
+ const format=`\nDeine Aufgabe: ${task}\nAntworte nur mit JSON in der Form {${kind==="guess"?"":guessField(ai)}${first}"antwort":"..."}. Im Feld steht ausschließlich, was deine Figur laut sagt, ${max===1?"genau ein Wort":"höchstens "+(kind==="guess"?"50":kind==="comment"?"12":"30")+" Wörter"}.`;
  let last={code:"keine brauchbare Antwort"};
  for(let i=0;i<2;i++){
-  let v;try{v=await sample.json((kind==="comment"?commentContext(ai):context(ai))+format,{modelTier:"default",cache:false,signal})}
+  let v;try{v=await sample.json((kind==="comment"?commentContext(ai):context(ai))+SINGLE+format+(i?"\nDein letzter Versuch wurde verworfen. Nenne höchstens EINEN Hinweis pro Person, fasse dich kürzer und verrate nichts.":""),{modelTier:"default",cache:false,signal})}
   catch(e){if(e&&(e.code==="invalid_json"||e.code==="refused")){last=e;continue}throw e}
+  note(ai,v);
   const t=String(v?.antwort||"").trim().replace(/^["„]|["“]$/g,"").replace(kind==="hint"?/[.!?]+$/:/$^/,"");
-  if(t&&!(kind==="comment"&&/(^|\s)(weil|denn|schließlich|immerhin)([\s,.!?]|$)/i.test(t))&&t.split(/\s+/).length<=max&&(kind==="guess"||!leaks(ai,t)))return t}
+  if(t&&!(kind==="comment"&&/(^|\s)(weil|denn|schließlich|immerhin)([\s,.!?]|$)/i.test(t))&&t.split(/\s+/).length<=max&&(kind==="guess"||kind==="hint"||!pairs(t))&&(kind==="guess"||!leaks(ai,t)))return t}
  throw last}
 const errText=e=>"Keine Antwort ("+((e&&e.code)||"nicht verfügbar")+").";
 
@@ -121,6 +144,8 @@ const SPARE={
 Karl:["Äh, Moment, ich war gerade gedanklich beim Mittagessen.","Ich habe eine Theorie, aber ich habe sie vergessen.","Warte, spielen wir noch dasselbe Spiel?"],
 Dora:["Interessant. Das notiere ich mir.","Ich beobachte euch alle. Sehr genau.","Diese Pause eben war mir nicht entgangen."],
 Uli:["Abwarten. Wer zu früh urteilt, verliert.","Ich sage mal nichts. Noch nicht.","Ruhig bleiben, die Fehler kommen von allein."],
+Zoe:["Ich glaube, ich sehe das wie die anderen.","Hm, da warte ich mal, was ihr sagt.","Klingt gut, oder? Oder nicht?"],
+Bruno:["Da wäre ich nicht so sicher.","Und wenn es genau andersherum ist?","Mir geht das zu schnell."],
 Chris:["Na, da schwitzt doch jemand!","Das war mutig. Oder verzweifelt.","Ich sag nur: Ich hab euch im Blick!"]};
 async function aiTurn(key,ai,task,list,box,kind,spare){
  if(S.done[key]||ctrl)return;
@@ -157,7 +182,7 @@ function setup(){
  const names=field("Namen der Mitspieler (ohne Moderator)","textarea","names");names.rows=4;names.value=saved.names||"";names.placeholder="Mit Komma oder Zeilenumbruch trennen";
  const count=select("Imposter","count",[["auto","Automatisch: 2 ab 5 Menschen"],["1","1 Imposter"],["2","2 Imposter"]],saved.count||"auto");
  const help=select("Hilfe für Imposter","help",[["auto","Automatisch: Kategorie nur auf Platz 1 bis 3"],["none","Schwer: keine Hilfe"],["cat","Mittel: Kategorie"],["word","Leicht: Kategorie und Hilfswort"]],saved.help||"auto");
- el("label","Zwei KI-Charaktere");const picks=new Set(saved.ais||[1,3]),r=row();
+ el("label","Zwei KI-Charaktere auswählen");const picks=new Set(saved.ais||[1,3]),r=row();
  AIS.forEach((a,i)=>{const b=btn(a.short+", "+a.role,()=>{picks.has(i)?picks.delete(i):picks.add(i);b.setAttribute("aria-pressed",picks.has(i))},r);b.setAttribute("aria-pressed",picks.has(i))});
  const key=field("Gemini API-Schlüssel","input","gkey");key.type="password";key.autocomplete="off";key.value=apiKey;
  const model=field("Modell","input","gmodel");model.value=apiModel;
@@ -218,7 +243,7 @@ function hints(){
  soundToggle(r);showLog(true);
  if(ai){const run=async()=>{const g=gen,mine=ctrl=new AbortController();status.textContent=ai.short+" überlegt …";next.disabled=true;
    const skip=btn("Überspringen",advance,r,"sec");
-   try{const t=await ask(ai,"Gib deinen Hinweis, ein Wort, das noch niemand gesagt hat. "+(second?"Es ist die zweite Hinweisrunde: Der Hinweis darf näher dran sein als in der ersten, sodass Eingeweihte dich erkennen, aber kein Synonym, Bestandteil oder offensichtliches Merkmal.":"Es ist die erste Hinweisrunde: Bleib weit weg, nur ein loser, um die Ecke gedachter Bezug. Wer nur diesen Hinweis hört, darf das Wort nicht erraten können.")+" Deine Hinweisart hat Vorrang und gilt in beiden Runden: "+ai.hint+" Als Imposter wähle etwas Unauffälliges, das zu den bisherigen Hinweisen passt.","hint",mine.signal);
+   try{const t=await safeHint(ai,"Gib deinen Hinweis, ein Wort, das noch niemand gesagt hat. Verboten sind in beiden Runden auch typisches Zubehör, Geräte, Zutaten, Fachbegriffe, Orte und Anlässe, die fast nur zu diesem Wort gehören (Beispiel Fahrrad: Pedal, Klingel oder Helm sind viel zu verräterisch). "+(second?"Es ist die zweite Hinweisrunde: Der Hinweis darf näher dran sein als in der ersten, sodass Eingeweihte dich erkennen, aber kein Synonym, Bestandteil oder offensichtliches Merkmal.":"Es ist die erste Hinweisrunde: Bleib weit weg, nur ein loser, um die Ecke gedachter Bezug. Wer nur diesen Hinweis hört, darf das Wort nicht erraten können.")+" Deine Hinweisart hat Vorrang und gilt in beiden Runden: "+ai.hint+" Als Imposter wähle etwas Unauffälliges, das zu den bisherigen Hinweisen passt.",mine.signal);
     if(g!==gen)return;input.value=t;status.textContent="";skip.remove();say(ai,t)}
    catch(e){if(g!==gen)return;status.textContent=errText(e)+" Selbst ein Wort eintragen, nochmal versuchen oder überspringen.";const b=btn("Nochmal",()=>{b.remove();skip.remove();run()},r)}
    if(ctrl===mine)ctrl=null;next.disabled=false};run()}}
@@ -246,7 +271,7 @@ function analysis(){
  const r=row();soundToggle(r);btn("Zur Diskussion",discuss,r);
  const g=gen;(async()=>{for(let i=0;i<2;i++){
   const ai=C.ais[i],asked=shuffle(humans())[0];
-  await aiTurn("q"+i,ai,`Verhör: Wähle genau eine menschliche Person (${humans().join(", ")}), nenne ihren Namen und stelle ihr eine einzige kurze Frage zu etwas Konkretem, das sie gesagt hat. Frage nicht nach dem Wort selbst.`,list,box,null,`${asked}, warum gerade deine Hinweise?`);
+  await aiTurn("q"+i,ai,`Verhör: Wähle genau eine menschliche Person (${humans().join(", ")}), nenne ihren Namen und stelle ihr eine einzige kurze Frage zu genau EINEM Hinweis oder einer Aussage von ihr, niemals dazu, wie zwei Hinweise zusammenhängen. Frage nicht nach dem Wort selbst.`,list,box,null,`${asked}, wie bist du auf deinen letzten Hinweis gekommen?`);
   if(g!==gen)return;
   if(S.done["a"+i]||!S.log.some(l=>l.tag==="q"+i))continue;
   const v=await answerBox(i,list,box);if(g!==gen)return;
@@ -261,20 +286,27 @@ function discuss(){
 
 function pleas(){
  screen(4,"Schlussplädoyers");const box=el("div"),r=row();soundToggle(r);btn("Zur Abstimmung",()=>vote(),r);const list=showLog(true);
- const g=gen;(async()=>{for(let i=0;i<2;i++){if(g!==gen)return;await aiTurn("pl"+i,C.ais[i],"Halte dein Schlussplädoyer: Wen soll die Gruppe wählen und warum? Höchstens zwei Sätze. Keine Fragen.",list,box)}})()}
+ const g=gen;(async()=>{for(let i=0;i<2;i++){if(g!==gen)return;await aiTurn("pl"+i,C.ais[i],"Halte dein Schlussplädoyer: Wen soll die Gruppe wählen und warum? Höchstens zwei kurze Sätze, zusammen unter 30 Wörtern. Keine Fragen.",list,box)}})()}
 
 function hintOverview(){
  const box=el("div","");el("label","Hinweise (Runde 1, Runde 2)",box);
  S.order.forEach(n=>{const d=el("div","",box,"msg");el("b",n+": ",d);el("span",S.log.filter(l=>l.hint&&l.who===n).map(l=>l.text).join(", ")||"kein Hinweis",d)})}
 async function aiGuess(ai){
  if(!sample)throw{code:"nicht verfügbar"};
- const v=await sample.json(context(ai)+`\nDeine Aufgabe: Das Spiel ist vorbei, rate jetzt das geheime Wort. Lege dich auf genau ein Wort fest, und zwar den allgemeinen Begriff, keinen Eigennamen (also eher "Fluss" als "Rhein"). Erkläre in einem einfachen, klaren Satz ohne Rollensprache, welche Hinweise der anderen dich darauf gebracht haben. Antworte nur mit JSON: {"wort":"...","grund":"..."}`,{modelTier:"default",cache:false});
+ const v=await sample.json(context(ai)+`\nDeine Aufgabe: Das Spiel ist vorbei, rate jetzt das geheime Wort. Lege dich auf genau ein Wort fest, und zwar den allgemeinen Begriff, keinen Eigennamen (also eher "Fluss" als "Rhein"). Nenne ohne Rollensprache in ein bis zwei kurzen Sätzen die höchstens drei Hinweise, die am stärksten für dein Wort sprechen. Behaupte nicht, wann du darauf gekommen bist. Antworte nur mit JSON: {"wort":"...","grund":"..."}`,{modelTier:"default",cache:false});
  const word=String(v?.wort||"").trim().replace(/[.!?]+$/,"");if(!word)throw{code:"keine brauchbare Antwort"};
  return {word,reason:String(v.grund||"").trim()}}
+function guessHistory(name){
+ const hints=S.log.filter(l=>l.hint),target=S.word.toLowerCase(),seen=[];
+ (S.guesses||[]).filter(g=>g.ai===name).forEach(g=>{const last=seen[seen.length-1];if(!last||last.word.toLowerCase()!==g.word.toLowerCase())seen.push(g)});
+ const hit=seen.find(g=>g.word.toLowerCase()===target),h=hit&&hints[hit.n-1];
+ return {first:hit?(h?`Genau das Wort erstmals vermutet nach ${hit.n} Hinweisen, zuletzt ${h.who}: ${h.text}.`:"Richtig vermutet, bevor ein Hinweis gefallen war."):"Während des Spiels hatte ich das richtige Wort nie notiert.",
+  list:seen.map(g=>`nach ${g.n}: ${g.word}`).join(", ")}}
 async function aiVote(ai){
  if(!sample)throw{code:"nicht verfügbar"};
  const k=S.imps.length;
- const v=await sample.json(context(ai)+`\nDeine Aufgabe: Stimme ab. Wähle genau ${k} andere Spieler, die du für Imposter hältst. Antworte nur mit JSON: {"namen":["..."]}. Schreibe die Namen exakt wie in der Spielerliste.`,{modelTier:"default",cache:false});
+ const v=await sample.json(context(ai)+`\nDeine Aufgabe: Stimme ab. Wähle genau ${k} andere Spieler, die du für Imposter hältst. Antworte nur mit JSON: {${guessField(ai)}"namen":["..."]}. Schreibe die Namen exakt wie in der Spielerliste.`,{modelTier:"default",cache:false});
+ note(ai,v);
  const names=[...new Set((Array.isArray(v?.namen)?v.namen:[]).filter(n=>n!==ai.name&&S.order.includes(n)))].slice(0,k);
  if(!names.length)throw{code:"ungültige Stimme"};return names}
 let pending=null;
@@ -318,6 +350,7 @@ function result(){
   const free=caught.filter(n=>!S.guessed.includes(n)).length,bonus=S.imps.filter(n=>!caught.includes(n)&&S.guessed.includes(n));
   const wins=S.imps.length>1?"Die Imposter gewinnen":"Der Imposter gewinnt";
   el("p","Das Wort war: "+S.word,out,"big reveal");
+  S.imps.filter(aiOf).forEach(n=>{const g=guessHistory(n),d=el("div","",out,"msg");el("b",`Wann kam ${aiOf(n).short} darauf?`,d);el("p",g.first,d);if(g.list)el("p","Verdeckte Zwischenvermutungen: "+g.list,d)});
   el("h2",free===S.imps.length?"Die Gruppe gewinnt":bonus.length?wins+" mit erratenem Wort":free===0?wins:"Unentschieden",out);
   if(bonus.length)el("p","Unentdeckt und richtig geraten: "+bonus.join(" und "),out);
   const d=el("div","",out,"msg");el("b","Zusammenfassung",d);
